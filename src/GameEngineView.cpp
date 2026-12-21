@@ -12,20 +12,23 @@
 
 namespace
 {
+// Interleaved position and RGB data copied to the OpenGL vertex buffer.
 struct Vertex
 {
-    GLfloat x;
-    GLfloat y;
-    GLfloat red;
-    GLfloat green;
-    GLfloat blue;
+    GLfloat x; ///< Horizontal normalized-device coordinate.
+    GLfloat y; ///< Vertical normalized-device coordinate.
+    GLfloat red; ///< Red color component.
+    GLfloat green; ///< Green color component.
+    GLfloat blue; ///< Blue color component.
 };
 
+// Triangle corners in normalized device coordinates, each with its own color.
 constexpr Vertex vertices[] = {
     {0.0F, 0.72F, 0.98F, 0.55F, 0.25F},
     {-0.68F, -0.55F, 0.25F, 0.72F, 0.98F},
     {0.68F, -0.55F, 0.55F, 0.9F, 0.45F},
 };
+// The shader rotates about the geometric centroid so the triangle spins in place.
 constexpr GLfloat triangleCenterX =
     (vertices[0].x + vertices[1].x + vertices[2].x) / 3.0F;
 constexpr GLfloat triangleCenterY =
@@ -35,6 +38,8 @@ constexpr GLfloat triangleCenterY =
 GameEngineView::GameEngineView(QWidget *parent)
     : QOpenGLWidget(parent)
 {
+    // The view receives arrow keys directly; elapsed time makes rotation
+    // independent of timer and rendering frame rates.
     setFocusPolicy(Qt::StrongFocus);
     connect(&m_gameLoopTimer, &QTimer::timeout, this, &GameEngineView::advanceGameLoop);
     m_gameLoopTimer.setTimerType(Qt::PreciseTimer);
@@ -45,6 +50,7 @@ GameEngineView::GameEngineView(QWidget *parent)
 GameEngineView::~GameEngineView()
 {
     if (context() && context()->isValid()) {
+        // OpenGL objects must be destroyed with their owning context current.
         makeCurrent();
         m_program.reset();
         m_vertexBuffer.destroy();
@@ -60,9 +66,12 @@ void GameEngineView::initializeGL()
         return;
     }
 
+    // The vertex shader rotates positions around a uniform pivot; the fragment
+    // shader passes interpolated vertex colors through to the framebuffer.
     m_program = std::make_unique<QOpenGLShaderProgram>();
     const char *vertexShader = R"(
         #version 330 core
+        // Attribute locations match the position and RGB fields in Vertex.
         layout (location = 0) in vec2 position;
         layout (location = 1) in vec3 color;
         uniform float rotationAngle;
@@ -73,6 +82,7 @@ void GameEngineView::initializeGL()
         {
             float cosine = cos(rotationAngle);
             float sine = sin(rotationAngle);
+            // Translate to the pivot, rotate, then translate back.
             vec2 relativePosition = position - rotationCenter;
             vec2 rotatedPosition = rotationCenter + vec2(
                 cosine * relativePosition.x - sine * relativePosition.y,
@@ -108,6 +118,7 @@ void GameEngineView::initializeGL()
         return;
     }
 
+    // The centroid is constant for this mesh, so only the angle changes per frame.
     m_program->bind();
     m_program->setUniformValue(
         m_rotationCenterUniformLocation, QVector2D(triangleCenterX, triangleCenterY));
@@ -122,6 +133,7 @@ void GameEngineView::initializeGL()
     m_vertexBuffer.bind();
     m_vertexBuffer.allocate(vertices, static_cast<int>(sizeof(vertices)));
 
+    // Describe the interleaved vertex layout to the matching shader attributes.
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
     glEnableVertexAttribArray(1);
@@ -136,6 +148,8 @@ void GameEngineView::initializeGL()
 
 void GameEngineView::resizeGL(int width, int height)
 {
+    // Qt reports logical pixels; glViewport needs physical framebuffer pixels
+    // on HiDPI displays.
     const qreal pixelRatio = devicePixelRatioF();
     glViewport(0, 0, qRound(width * pixelRatio), qRound(height * pixelRatio));
 }
@@ -149,6 +163,7 @@ void GameEngineView::paintGL()
         return;
     }
 
+    // Bind the current transform and vertex layout, then draw the three vertices.
     m_program->bind();
     m_program->setUniformValue(m_rotationUniformLocation, m_rotationRadians);
     m_vertexArray.bind();
@@ -160,6 +175,8 @@ void GameEngineView::paintGL()
 void GameEngineView::keyPressEvent(QKeyEvent *event)
 {
     if (event->key() == Qt::Key_Left) {
+        // Ignore synthetic auto-repeat transitions; change state only on
+        // physical press and release events.
         if (!event->isAutoRepeat()) {
             m_leftPressed = true;
         }
@@ -201,6 +218,7 @@ void GameEngineView::keyReleaseEvent(QKeyEvent *event)
 
 void GameEngineView::focusOutEvent(QFocusEvent *event)
 {
+    // Prevent stuck rotation if focus changes before a release event arrives.
     m_leftPressed = false;
     m_rightPressed = false;
     QOpenGLWidget::focusOutEvent(event);
@@ -208,16 +226,21 @@ void GameEngineView::focusOutEvent(QFocusEvent *event)
 
 void GameEngineView::advanceGameLoop()
 {
-    constexpr float rotationSpeed = 2.5F;
-    constexpr float fullRotation = 6.28318530718F;
+    // Angles are measured in radians; cap a delayed tick to avoid a large jump
+    // after the application has been paused or the machine has been busy.
+    constexpr float rotationSpeed = 2.5F; // Radians per second.
+    constexpr float fullRotation = 6.28318530718F; // 2*pi radians.
     const qint64 elapsedMilliseconds = std::min<qint64>(m_elapsedTimer.restart(), 100);
     const float deltaSeconds = static_cast<float>(elapsedMilliseconds) / 1000.0F;
+    // Left is positive (counter-clockwise); right is negative (clockwise).
+    // Holding both keys cancels rotation.
     const int direction = static_cast<int>(m_leftPressed) - static_cast<int>(m_rightPressed);
 
     if (direction == 0) {
         return;
     }
 
+    // Keep the angle bounded so it does not grow without limit during long sessions.
     m_rotationRadians = std::fmod(
         m_rotationRadians + static_cast<float>(direction) * rotationSpeed * deltaSeconds,
         fullRotation);
