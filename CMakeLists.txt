@@ -9,6 +9,9 @@ find_package(SFML 3 CONFIG REQUIRED COMPONENTS Graphics)
 
 add_executable(GameEngine
     src/main.cpp
+    src/Application.cpp
+    src/Renderer.cpp
+    src/Window.cpp
 )
 
 target_link_libraries(GameEngine PRIVATE SFML::Graphics)
