@@ -1,90 +1,120 @@
 # GameEngine
 
-A minimal Qt 6 C++ game-engine window whose content is rendered with OpenGL. The
-`GameEngineView` draws a colored 2D triangle using an OpenGL 3.3 core-profile
-shader; there are no Qt-painted controls over the render area.
-Hold the left and right arrow keys to rotate the triangle counter-clockwise and
-clockwise, respectively.
+A minimal C++17 application using SFML 3 to open a 960-by-540 window and render
+a colored triangle. Hold the left arrow key to rotate counter-clockwise or the
+right arrow key to rotate clockwise. Holding both keys stops rotation. Rotation
+pauses when the window is unfocused. The native window frame follows the OS
+appearance using SFML's standard decorated window, with no platform-specific
+theme API. Resizing keeps the triangle centered and scales it proportionally
+to fit the window. The rendered canvas keeps its own colors.
 
-## Build and run (Windows)
+## Requirements
 
-Requires Qt 6.2 or newer with the Widgets, OpenGL, and OpenGLWidgets components,
-plus CMake 3.16 or newer and a C++17 compiler.
+- CMake 3.28 or newer (required by the SFML 3 release selected by the
+  dependency configuration).
+- A C++17 compiler:
+  - **Windows:** Visual Studio 2022 or newer with the **Desktop development
+    with C++** workload and a Windows SDK.
+  - **macOS:** Xcode Command Line Tools.
+- SFML 3's Graphics module. The project requires only the Graphics feature; its
+  window and system dependencies are installed with it.
+- Git for the Windows vcpkg setup below.
 
-```powershell
-cmake -S . -B build
-cmake --build build
-.\build\Debug\GameEngine.exe
-```
+The project no longer depends on Qt.
 
-For a single-configuration generator, the executable is typically at
-`.\build\GameEngine.exe`.
+## Windows setup
 
-## macOS
+1. Install Visual Studio 2022 or newer and select the **Desktop development
+   with C++** workload. Ensure the MSVC compiler, Windows SDK, and CMake tools
+   are selected. Install [Visual Studio Code](https://code.visualstudio.com/)
+   and [Git for Windows](https://git-scm.com/download/win) if they are not
+   already installed. Check `cmake --version` in Developer PowerShell; CMake
+   must be version 3.28 or newer. If it is older, update the CMake component
+   with Visual Studio Installer or install CMake from
+   [Kitware](https://cmake.org/download/) and make it available on `PATH`.
+2. Install vcpkg. In PowerShell, clone and bootstrap it (skip the clone if you
+   already have a vcpkg checkout):
 
-### Install prerequisites
+   ```powershell
+   $env:VCPKG_ROOT = "$env:USERPROFILE\vcpkg"
+   git clone https://github.com/microsoft/vcpkg.git "$env:VCPKG_ROOT"
+   & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat"
+   ```
 
-If the Xcode Command Line Tools are not already installed, install them to get
-Apple Clang, the linker, and the macOS SDK:
+   If you already have vcpkg installed, set `VCPKG_ROOT` to that directory and
+   skip the `git clone` command. The `vcpkg.json` manifest pins the vcpkg
+   registry baseline and requests SFML 3's Graphics feature. CMake
+   automatically installs SFML and its required packages when you configure
+   the project.
+3. Open a **Developer PowerShell for Visual Studio** (or a terminal with the
+   Visual Studio C++ tools and CMake on `PATH`), change to the project folder,
+   and configure, build, and run:
+
+   ```powershell
+   cmake -S . -B build `
+     -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+     -DVCPKG_TARGET_TRIPLET=x64-windows
+   cmake --build build --config Release
+   .\build\Release\GameEngine.exe
+   ```
+
+   The first configure downloads and builds SFML and may take a few minutes.
+   For a single-configuration CMake generator, run `.\build\GameEngine.exe`
+   instead.
+
+## macOS setup
+
+1. Install the Xcode Command Line Tools if needed:
+
+   ```sh
+   xcode-select --install
+   ```
+
+2. Install [Homebrew](https://brew.sh/) if needed, then install CMake and SFML:
+
+   ```sh
+   brew update
+   brew install cmake sfml
+   ```
+
+   Homebrew provides SFML 3 and its required dependencies for both Apple Silicon
+   and Intel Macs. Install [Visual Studio Code](https://code.visualstudio.com/)
+   if needed, or use `brew install --cask visual-studio-code`.
+3. From the project folder, configure CMake to use the Homebrew SFML package,
+   build, and run:
+
+   ```sh
+   cmake -S . -B build \
+     -DCMAKE_PREFIX_PATH="$(brew --prefix sfml)"
+   cmake --build build
+   ./build/GameEngine
+   ```
+
+## Visual Studio Code
+
+In [Visual Studio Code](https://code.visualstudio.com/), install these extensions:
+
+- **CMake Tools** (`ms-vscode.cmake-tools`) to configure and build the project.
+- **C/C++** (`ms-vscode.cpptools`) for C++ language support and debugging.
+
+You can install both extensions from VS Code's Extensions view, or from a
+terminal:
 
 ```sh
-xcode-select --install
+code --install-extension ms-vscode.cmake-tools
+code --install-extension ms-vscode.cpptools
 ```
 
-Install [Homebrew](https://brew.sh/) if it is not already installed, then install
-CMake and Qt 6:
+Open the project folder in VS Code and select a compiler kit with **CMake:
+Select a Kit**:
 
-```sh
-brew update
-brew install cmake qt
-brew install --cask visual-studio-code
-```
+- **Windows:** choose an MSVC x64 kit. Set the CMake toolchain file to
+  `$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake` and set
+  `VCPKG_TARGET_TRIPLET` to `x64-windows` in the CMake configure settings. The
+  first configuration installs SFML from the project manifest.
+- **macOS:** choose the Apple Clang kit. Set `CMAKE_PREFIX_PATH` to the output
+  of `brew --prefix sfml` so CMake can find Homebrew's SFML package.
 
-The Homebrew `qt` formula supplies the Qt modules this project needs
-(`Widgets`, `OpenGL`, and `OpenGLWidgets`). No separate OpenGL package is
-required; OpenGL is provided by macOS. Apple has deprecated OpenGL, so the Mac
-must support the OpenGL 3.3 core-profile context requested by the application.
-
-### VS Code
-
-Install VS Code, then install these extensions from the Extensions view:
-
-- **CMake Tools** (`ms-vscode.cmake-tools`) - configure and build the CMake
-  project.
-- **C/C++** (`ms-vscode.cpptools`) - C++ language support and debugging.
-
-Open the project folder in VS Code. In the Command Palette, run **CMake: Select
-a Kit** and choose the Apple Clang kit provided by the Xcode Command Line Tools.
-Then run **CMake: Configure** and **CMake: Build**. The Windows-specific VS Code
-settings described below are local and are not needed on macOS.
-
-### Build and run
-
-From the project root, configure with the Qt installation provided by Homebrew,
-build, and launch the executable:
-
-```sh
-cmake -S . -B build \
-  -DCMAKE_BUILD_TYPE=Debug \
-  -DQt6_DIR="$(brew --prefix qt)/lib/cmake/Qt6"
-cmake --build build
-./build/GameEngine
-```
-
-These commands also work in VS Code's integrated terminal. If CMake cannot find
-Qt, check that `brew --prefix qt` points to the Homebrew Qt installation and
-that `Qt6_DIR` includes its `lib/cmake/Qt6` directory.
-
-## VS Code
-
-The recommended extensions are **CMake Tools** (`ms-vscode.cmake-tools`) and
-**C/C++** (`ms-vscode.cpptools`). On Windows, the local workspace configuration
-uses the MSVC 2026 x64 kit and a Debug build configuration; select
-**GameEngine MSVC 2026 x64** with **CMake: Select a Kit**, then press **F5** to
-build and debug the `GameEngine` target. This local configuration expects Qt at
-`C:\Qt\6.10.3\msvc2022_64`; if your installation differs, update `Qt6_DIR` in
-`.vscode/settings.json` and the Qt `bin` path in `.vscode/launch.json`. These
-machine-specific VS Code files are not included in the repository.
-
-The triangle is drawn entirely by the OpenGL context and serves as the engine's
-first render pass.
+Then run **CMake: Configure** and **CMake: Build**, or use the platform-specific
+terminal commands above. On Windows, use a Visual Studio Developer terminal so
+the MSVC compiler and Windows SDK are available to CMake.
