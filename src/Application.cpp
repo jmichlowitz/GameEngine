@@ -9,11 +9,16 @@
 
 namespace
 {
-/// Rotation speed in radians per second while an arrow key is held.
-constexpr float rotationSpeed = 2.5F;
-
-/// Largest frame time in seconds, used to prevent large rotation jumps.
+/// Largest frame time in seconds, used to prevent large motion jumps.
 constexpr float maximumFrameTime = 0.1F;
+}
+
+/// @copydoc Application::Application()
+Application::Application(IGame& game)
+    : window_(),
+      renderer_(window_),
+      game_(game)
+{
 }
 
 /// @copydoc Application::run()
@@ -29,19 +34,10 @@ int Application::run()
 
         const float deltaSeconds =
             std::min(frameClock.restart().asSeconds(), maximumFrameTime);
-        const bool leftPressed =
-            window_.isKeyPressed(sf::Keyboard::Key::Left);
-        const bool rightPressed =
-            window_.isKeyPressed(sf::Keyboard::Key::Right);
-        const int direction =
-            static_cast<int>(leftPressed) - static_cast<int>(rightPressed);
 
-        if (direction != 0) {
-            renderer_.rotate(
-                static_cast<float>(direction) * rotationSpeed * deltaSeconds);
-        }
-
-        renderer_.draw(window_);
+        game_.handleInput(window_.getInput());
+        game_.update(deltaSeconds);
+        game_.render(renderer_);
     }
 
     return 0;

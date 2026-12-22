@@ -5,19 +5,26 @@
 
 #pragma once
 
+#include "IGame.h"
 #include "Renderer.h"
 #include "Window.h"
 
 /**
- * @brief Runs the main loop, reading rotation input and drawing each frame.
+ * @brief Runs the main loop for a game object.
  *
- * The left arrow key turns the triangle counter-clockwise. The right arrow key
- * turns it clockwise. Holding both keys stops rotation. Rotation pauses when
- * the window is not focused.
+ * The application owns the window and renderer. On each frame it handles the
+ * current generic device input, updates the game with the frame time, and
+ * lets the game draw itself. Input may be empty, but update still runs.
  */
 class Application
 {
 public:
+    /**
+     * @brief Creates the application for a game.
+     * @param game Game object that receives input and draws frames.
+     */
+    explicit Application(IGame& game);
+
     /**
      * @brief Runs the frame loop until the window closes.
      * @return Zero after the window closes.
@@ -25,9 +32,12 @@ public:
     int run();
 
 private:
-    /// Window that provides events, input state, and drawing calls.
+    /// Window that provides events and input state.
     Window window_;
 
-    /// Renderer that draws and rotates the triangle.
+    /// Renderer that forwards drawing calls to the window.
     Renderer renderer_;
+
+    /// Game object updated and drawn on each frame.
+    IGame& game_;
 };

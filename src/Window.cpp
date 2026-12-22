@@ -21,7 +21,8 @@ constexpr unsigned int frameRateLimit = 60U;
 
 /// @copydoc Window::Window()
 Window::Window()
-    : window_(sf::VideoMode({initialWidth, initialHeight}), "Game Engine - SFML")
+    : window_(sf::VideoMode({initialWidth, initialHeight}), "Game Engine - SFML"),
+      input_()
 {
     window_.setFramerateLimit(frameRateLimit);
     updateView();
@@ -34,11 +35,15 @@ void Window::processEvents()
         if (event->is<sf::Event::Closed>()) {
             window_.close();
         } else if (event->is<sf::Event::FocusLost>()) {
-            hasFocus_ = false;
-        } else if (event->is<sf::Event::FocusGained>()) {
-            hasFocus_ = true;
+            input_.clear();
         } else if (event->is<sf::Event::Resized>()) {
             updateView();
+        } else if (const auto* keyPressed =
+                       event->getIf<sf::Event::KeyPressed>()) {
+            input_.setKeyPressed(keyPressed->code, true);
+        } else if (const auto* keyReleased =
+                       event->getIf<sf::Event::KeyReleased>()) {
+            input_.setKeyPressed(keyReleased->code, false);
         }
     }
 }
@@ -49,16 +54,10 @@ bool Window::isOpen() const
     return window_.isOpen();
 }
 
-/// @copydoc Window::hasFocus()
-bool Window::hasFocus() const
+/// @copydoc Window::getInput()
+const Input& Window::getInput() const
 {
-    return hasFocus_;
-}
-
-/// @copydoc Window::isKeyPressed()
-bool Window::isKeyPressed(sf::Keyboard::Key key) const
-{
-    return hasFocus_ && sf::Keyboard::isKeyPressed(key);
+    return input_;
 }
 
 /// @copydoc Window::getSize()

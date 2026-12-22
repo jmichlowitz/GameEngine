@@ -1,6 +1,6 @@
 /**
  * @file Renderer.h
- * @brief Declares the Renderer class that draws the triangle.
+ * @brief Declares the Renderer class that provides drawing calls for a game.
  */
 
 #pragma once
@@ -10,37 +10,44 @@
 class Window;
 
 /**
- * @brief Draws the rotating triangle.
+ * @brief Provides drawing calls on the application window.
  *
- * The renderer owns the triangle vertices, their colors, and the current
- * rotation angle. Drawing keeps the triangle centered and scales it in
- * proportion to the window size.
+ * The renderer wraps the window's drawing operations so game code can clear,
+ * draw, and display frames without handling window events.
  */
 class Renderer
 {
 public:
     /**
-     * @brief Creates the triangle and sets its vertex colors.
-     */
-    Renderer();
-
-    /**
-     * @brief Turns the triangle by a given angle.
-     * @param deltaRadians Rotation change in radians. Positive values turn
-     *        counter-clockwise.
-     */
-    void rotate(float deltaRadians);
-
-    /**
-     * @brief Places, clears, draws, and displays the triangle.
+     * @brief Creates a renderer that draws to a window.
      * @param window Window used for clearing and drawing.
      */
-    void draw(Window& window);
+    explicit Renderer(Window& window);
+
+    /**
+     * @brief Clears the window with a solid color.
+     * @param color Color used to fill the window.
+     */
+    void clear(sf::Color color);
+
+    /**
+     * @brief Draws a drawable object onto the window.
+     * @param drawable Object to draw.
+     */
+    void draw(const sf::Drawable& drawable);
+
+    /**
+     * @brief Shows the content drawn since the last display call.
+     */
+    void display();
+
+    /**
+     * @brief Returns the current size of the window.
+     * @return Window width and height in pixels.
+     */
+    sf::Vector2u getSize() const;
 
 private:
-    /// Triangle vertices with fixed colors. Positions are set on each draw.
-    sf::VertexArray triangle_;
-
-    /// Current rotation angle in radians, in the range [0, 2*pi).
-    float rotationRadians_ = 0.0F;
+    /// Window that receives the drawing calls.
+    Window& window_;
 };

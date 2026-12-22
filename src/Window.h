@@ -5,14 +5,16 @@
 
 #pragma once
 
+#include "Input.h"
+
 #include <SFML/Graphics.hpp>
 
 /**
  * @brief Owns the SFML window and handles events, focus, and the window view.
  *
  * The window opens at 960 by 540 pixels and limits drawing to 60 frames per
- * second. It tracks whether it has keyboard focus and resets the view when
- * the window is resized.
+ * second. It updates generic device input from window events and resets the
+ * view when the window is resized.
  */
 class Window
 {
@@ -25,8 +27,9 @@ public:
     /**
      * @brief Handles all pending window events.
      *
-     * Closes the window on a close event. Updates the focus state on focus
-     * events. Rebuilds the view on a resize event.
+     * Closes the window on a close event. Updates held keys on key events.
+     * Clears held keys on a focus loss event. Rebuilds the view on a resize
+     * event.
      */
     void processEvents();
 
@@ -37,17 +40,10 @@ public:
     bool isOpen() const;
 
     /**
-     * @brief Reports whether the window has keyboard focus.
-     * @return True if the window has focus.
+     * @brief Returns the current generic device input state.
+     * @return Input state with the keys that are currently held.
      */
-    bool hasFocus() const;
-
-    /**
-     * @brief Checks whether a key is pressed while the window has focus.
-     * @param key Key to check.
-     * @return True if the window has focus and the key is pressed.
-     */
-    bool isKeyPressed(sf::Keyboard::Key key) const;
+    const Input& getInput() const;
 
     /**
      * @brief Returns the current size of the window.
@@ -83,6 +79,6 @@ private:
     /// SFML window used for events and drawing.
     sf::RenderWindow window_;
 
-    /// True while the window has keyboard focus.
-    bool hasFocus_ = true;
+    /// Generic device input updated from window events.
+    Input input_;
 };
