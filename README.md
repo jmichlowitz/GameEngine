@@ -57,6 +57,6 @@ cmake --build build
 
 ## Use the engine in a game
 
-The `TriangleGame` repository is an example game. It fetches this repository
+The `SampleGame` repository is an example game. It fetches this repository
 with CMake `FetchContent` and links the `engine` target. Other games can do the
 same, or link an installed build of the library.
