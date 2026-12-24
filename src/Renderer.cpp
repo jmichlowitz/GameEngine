@@ -11,28 +11,45 @@
 Renderer::Renderer(Window& window)
     : window_(window)
 {
+    updateView();
 }
 
-/// @copydoc Renderer::clear()
-void Renderer::clear(sf::Color color)
+/// @copydoc Renderer::beginFrame()
+void Renderer::beginFrame(sf::Color color)
 {
-    window_.clear(color);
+    updateView();
+    window_.window_.clear(color);
 }
 
 /// @copydoc Renderer::draw()
 void Renderer::draw(const sf::Drawable& drawable)
 {
-    window_.draw(drawable);
+    window_.window_.draw(drawable);
 }
 
-/// @copydoc Renderer::display()
-void Renderer::display()
+/// @copydoc Renderer::endFrame()
+void Renderer::endFrame()
 {
-    window_.display();
+    window_.window_.display();
 }
 
 /// @copydoc Renderer::getSize()
 sf::Vector2u Renderer::getSize() const
 {
-    return window_.getSize();
+    return window_.window_.getSize();
+}
+
+/// @copydoc Renderer::updateView()
+void Renderer::updateView()
+{
+    const sf::Vector2u size = window_.window_.getSize();
+    if (size.x == 0U || size.y == 0U || size == viewSize_) {
+        return;
+    }
+
+    viewSize_ = size;
+    const sf::Vector2f viewSizeFloat(
+        static_cast<float>(size.x), static_cast<float>(size.y));
+    window_.window_.setView(
+        sf::View(sf::FloatRect({0.0F, 0.0F}, viewSizeFloat)));
 }

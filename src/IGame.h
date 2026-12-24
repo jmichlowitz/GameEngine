@@ -43,7 +43,7 @@ public:
 
     /**
      * @brief Draws the current game frame.
-     * @param renderer Renderer used to clear, draw, and display the frame.
+     * @param renderer Renderer used to start, draw, and end the frame.
      */
     virtual void render(Renderer& renderer) = 0;
 };

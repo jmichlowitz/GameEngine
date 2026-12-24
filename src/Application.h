@@ -35,7 +35,7 @@ private:
     /// Window that provides events and input state.
     Window window_;
 
-    /// Renderer that forwards drawing calls to the window.
+    /// Renderer that draws frames to the window and manages its view.
     Renderer renderer_;
 
     /// Game object updated and drawn on each frame.

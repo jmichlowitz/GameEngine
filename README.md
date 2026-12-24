@@ -6,7 +6,7 @@ contains no game and no program entry point.
 The library provides:
 
 - `Window` for the SFML window, events, and generic device input snapshots.
-- `Renderer` for clearing, drawing, displaying, and reading the window size.
+- `Renderer` for starting and ending frames, drawing, updating the view on resize, and reading the window size.
 - `Input` for generic keyboard state with no game-specific fields.
 - `IGame` as the interface for game input, update, and rendering.
 - `Application` for the main loop.
